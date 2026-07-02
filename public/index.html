@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SchoolQ - 학교 질문 게시판</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ================= Header ================= -->
+
+    <header>
+
+        <h1>🏫 SchoolQ</h1>
+
+        <div class="header-right">
+
+            <span id="studentInfo"></span>
+
+            <button id="logoutBtn">
+                로그아웃
+            </button>
+            <button id="adminBtn" style="display:none;">
+                관리자
+            </button>
+
+        </div>
+
+    </header>
+
+    <!-- ================= Main ================= -->
+
+    <main>
+
+        <div class="top-container">
+
+            <!-- FAQ -->
+
+            <section class="faq">
+
+                <h2>📌 자주 묻는 질문</h2>
+
+                <div id="faqContainer">
+
+                    FAQ를 불러오는 중...
+
+                </div>
+
+               
+
+            </section>
+
+            <!-- 질문 작성 -->
+
+            <section class="write">
+
+                <h2>✏ 질문 작성</h2>
+
+                <label for="category">
+                    카테고리
+                </label>
+
+                <select id="category">
+
+                    <option>기숙사</option>
+                    <option>급식</option>
+                    <option>학교생활</option>
+                    <option>수행평가</option>
+                    <option>동아리</option>
+                    <option>기타</option>
+
+                </select>
+
+                <label for="title">
+                    제목
+                </label>
+
+                <input
+                    type="text"
+                    id="title"
+                    maxlength="50"
+                    placeholder="제목을 입력하세요">
+
+                <label for="content">
+                    내용
+                </label>
+
+                <textarea
+                    id="content"
+                    maxlength="500"
+                    placeholder="궁금한 점을 입력하세요."></textarea>
+
+                <div id="charCount">
+
+                    0 / 500
+
+                </div>
+
+                <button id="submitBtn">
+
+                    질문 등록
+
+                </button>
+
+            </section>
+
+        </div>
+
+        <!-- 질문 목록 -->
+
+        <section class="questions">
+
+            <div class="question-header">
+
+                <h2>📋 질문 목록</h2>
+
+                <div class="question-tools">
+
+                    <input
+                        type="text"
+                        id="search"
+                        placeholder="🔍 질문 검색">
+
+                    <select id="sort">
+
+                        <option value="latest">
+                            최신순
+                        </option>
+
+                        <option value="likes">
+                            공감순
+                        </option>
+
+                        <option value="views">
+                            조회순
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <div id="questionList">
+
+                <p id="emptyMessage">
+
+                    아직 등록된 질문이 없습니다.
+
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>

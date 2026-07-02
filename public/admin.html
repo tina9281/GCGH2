@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>SchoolQ 관리자</title>
+
+    <link rel="stylesheet" href="admin.css">
+
+</head>
+
+<body>
+
+    <header>
+
+        <h1>🛠 관리자 페이지</h1>
+
+        <button id="backBtn">
+
+            메인으로
+
+        </button>
+
+    </header>
+
+    <main>
+
+        <section>
+
+            <h2>학생 추가</h2>
+
+                <div class="student-form">
+
+                    <input
+                        type="text"
+                        id="newStudentId"
+                        placeholder="학번">
+
+                    <input
+                        type="text"
+                        id="newName"
+                        placeholder="이름">
+
+                    <input
+                        type="number"
+                        id="newGrade"
+                        placeholder="학년">
+
+                    <input
+                        type="number"
+                        id="newClass"
+                        placeholder="반">
+
+                    <input
+                        type="number"
+                        id="newNumber"
+                        placeholder="번호">
+
+                    <button id="addStudentBtn">
+
+                        학생 추가
+
+                    </button>
+
+                </div>
+
+            <h2>학생 관리</h2>
+
+            <div id="studentList">
+
+                학생 목록을 불러오는 중...
+
+            </div>
+
+        </section>
+
+        <section>
+
+            <h2>❓ FAQ 관리</h2>
+
+            <div class="faq-form">
+
+                <input
+                    type="text"
+                    id="faqCategory"
+                    placeholder="카테고리">
+
+                <input
+                    type="text"
+                    id="faqQuestion"
+                    placeholder="질문">
+
+                <textarea
+                    id="faqAnswer"
+                    placeholder="답변"></textarea>
+
+                <button id="addFaqBtn">
+
+                    FAQ 추가
+
+                </button>
+
+            </div>
+
+            <div id="faqList">
+
+                FAQ를 불러오는 중...
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="admin.js"></script>
+
+</body>
+
+</html>

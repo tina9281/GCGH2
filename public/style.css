@@ -1,0 +1,629 @@
+/* =========================
+   기본 설정
+========================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "맑은 고딕", sans-serif;
+    background: #f4f6f9;
+    color: #333;
+}
+
+/* =========================
+   Header
+========================= */
+
+header {
+    background: #2c7be5;
+    color: white;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 18px 40px;
+
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+}
+
+header h1{
+    font-size:30px;
+}
+
+.header-right{
+    display:flex;
+    align-items:center;
+    gap:15px;
+}
+
+#studentInfo{
+    font-size:15px;
+}
+
+#logoutBtn{
+
+    background:white;
+    color:#2c7be5;
+
+    border:none;
+
+    padding:10px 18px;
+
+    border-radius:8px;
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+    transition:.2s;
+}
+
+#logoutBtn:hover{
+
+    background:#e9f1ff;
+
+}
+
+/* =========================
+   Main
+========================= */
+
+main{
+
+    width:90%;
+    max-width:1400px;
+
+    margin:40px auto;
+
+}
+
+/* =========================
+   상단 영역
+========================= */
+
+.top-container{
+
+    display:flex;
+
+    gap:30px;
+
+    align-items:flex-start;
+
+}
+
+/* =========================
+   FAQ
+========================= */
+
+.faq{
+
+    flex:1;
+
+    background:white;
+
+    padding:25px;
+
+    border-radius:15px;
+
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+
+}
+
+.faq h2{
+
+    margin-bottom:20px;
+
+}
+
+details{
+
+    margin-bottom:15px;
+
+}
+
+summary{
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+}
+
+details p{
+
+    margin-top:10px;
+
+    line-height:1.6;
+
+    color:#555;
+
+}
+
+/* =========================
+   질문 작성
+========================= */
+
+.write{
+
+    flex:1;
+
+    background:white;
+
+    padding:25px;
+
+    border-radius:15px;
+
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+
+}
+
+.write h2{
+
+    margin-bottom:20px;
+
+}
+
+.write label{
+
+    display:block;
+
+    margin-top:15px;
+    margin-bottom:8px;
+
+    font-weight:bold;
+
+}
+
+.write select,
+.write input,
+.write textarea{
+
+    width:100%;
+
+    border:1px solid #ddd;
+
+    border-radius:10px;
+
+    padding:12px;
+
+    font-size:15px;
+
+}
+
+.write input{
+
+    height:45px;
+
+}
+
+.write textarea{
+
+    resize:none;
+
+    height:170px;
+
+}
+
+#charCount{
+
+    text-align:right;
+
+    margin-top:8px;
+
+    color:gray;
+
+    font-size:13px;
+
+}
+
+#submitBtn{
+
+    width:100%;
+
+    margin-top:20px;
+
+    padding:14px;
+
+    border:none;
+
+    border-radius:10px;
+
+    background:#2c7be5;
+
+    color:white;
+
+    font-size:16px;
+
+    cursor:pointer;
+
+    transition:.2s;
+
+}
+
+#submitBtn:hover{
+
+    background:#1565c0;
+
+}
+
+/* =========================
+   질문 목록
+========================= */
+
+.questions{
+
+    margin-top:40px;
+
+    background:white;
+
+    padding:25px;
+
+    border-radius:15px;
+
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+
+}
+
+.question-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:20px;
+
+}
+
+.question-tools{
+
+    display:flex;
+
+    gap:10px;
+
+}
+
+#search{
+
+    width:300px;
+
+    padding:10px;
+
+    border-radius:8px;
+
+    border:1px solid #ddd;
+
+}
+
+#sort{
+
+    padding:10px;
+
+    border-radius:8px;
+
+    border:1px solid #ddd;
+
+}
+
+/* =========================
+   질문 카드
+========================= */
+
+.question-card{
+
+    background:#fafafa;
+
+    border:1px solid #ddd;
+
+    border-radius:12px;
+
+    padding:20px;
+
+    margin-bottom:18px;
+
+    transition:.2s;
+
+    cursor:pointer;
+
+}
+
+.question-card:hover{
+
+    transform:translateY(-2px);
+
+    box-shadow:0 3px 10px rgba(0,0,0,.1);
+
+}
+
+.question-category{
+
+    display:inline-block;
+
+    background:#2c7be5;
+
+    color:white;
+
+    padding:5px 12px;
+
+    border-radius:20px;
+
+    font-size:13px;
+
+    margin-bottom:12px;
+
+}
+
+.question-title{
+
+    font-size:20px;
+
+    font-weight:bold;
+
+    margin-bottom:10px;
+
+}
+
+.question-content{
+
+    line-height:1.7;
+
+    color:#555;
+
+    margin-bottom:20px;
+
+}
+
+.question-bottom{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+}
+
+.question-info{
+
+    color:gray;
+
+    font-size:14px;
+
+}
+
+.question-actions{
+
+    display:flex;
+
+    gap:20px;
+
+}
+
+.action{
+
+    cursor:pointer;
+
+    user-select:none;
+
+    transition:.2s;
+
+}
+
+.action:hover{
+
+    color:#2c7be5;
+
+}
+
+/* =========================
+   질문 없음
+========================= */
+
+#emptyMessage{
+
+    text-align:center;
+
+    color:gray;
+
+    padding:50px;
+
+}
+
+/* =========================
+   반응형
+========================= */
+
+@media(max-width:1000px){
+
+    .top-container{
+
+        flex-direction:column;
+
+    }
+
+    .question-header{
+
+        flex-direction:column;
+
+        align-items:flex-start;
+
+        gap:15px;
+
+    }
+
+    .question-tools{
+
+        width:100%;
+
+        flex-direction:column;
+
+    }
+
+    #search{
+
+        width:100%;
+
+    }
+
+}
+
+/* =========================
+   Question Detail
+========================= */
+
+.question-detail{
+
+    background:white;
+
+    padding:30px;
+
+    border-radius:15px;
+
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+
+    margin-bottom:30px;
+
+}
+
+.question-detail h2{
+
+    margin:15px 0;
+
+    font-size:28px;
+
+}
+
+.comments{
+
+    background:white;
+
+    padding:30px;
+
+    border-radius:15px;
+
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+
+}
+
+#commentInput{
+
+    width:100%;
+
+    height:120px;
+
+    resize:none;
+
+    padding:15px;
+
+    border-radius:10px;
+
+    border:1px solid #ddd;
+
+    margin:20px 0;
+
+}
+
+#commentBtn{
+
+    padding:12px 24px;
+
+    border:none;
+
+    background:#2c7be5;
+
+    color:white;
+
+    border-radius:8px;
+
+    cursor:pointer;
+
+}
+
+#commentList{
+
+    margin-top:30px;
+
+}
+
+.comment{
+
+    border-top:1px solid #ddd;
+
+    padding:20px 0;
+
+}
+
+#likeBtn{
+
+    border:none;
+
+    background:#2c7be5;
+
+    color:white;
+
+    padding:10px 20px;
+
+    border-radius:8px;
+
+    cursor:pointer;
+
+}
+
+.comment-buttons{
+
+    margin-top:10px;
+
+}
+
+.comment-buttons button{
+
+    margin-right:8px;
+
+    padding:4px 10px;
+
+    cursor:pointer;
+
+}
+
+@media (max-width: 768px) {
+
+    header {
+
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+
+        padding: 18px 20px;
+
+    }
+
+    .header-right {
+
+        width: 100%;
+        justify-content: space-between;
+
+    }
+
+    main {
+
+        width: 95%;
+        margin: 20px auto;
+
+    }
+
+    .question-bottom {
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        gap: 10px;
+
+    }
+}

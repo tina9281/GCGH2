@@ -1,0 +1,195 @@
+/* =========================
+   기본 설정
+========================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "맑은 고딕", sans-serif;
+    background: linear-gradient(135deg, #2c7be5, #4da3ff);
+    height: 100vh;
+    min-height: 100vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    
+}
+
+/* =========================
+   로그인 박스
+========================= */
+
+.login-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-box {
+
+    width:100%;
+    max-width:420px;
+
+    background: white;
+
+    padding: 40px;
+
+    border-radius: 18px;
+
+    box-shadow: 0 10px 30px rgba(0,0,0,.2);
+
+}
+
+.login-box h1 {
+
+    text-align: center;
+
+    color: #2c7be5;
+
+    margin-bottom: 10px;
+
+    font-size: 34px;
+
+}
+
+.login-subtitle {
+
+    text-align: center;
+
+    color: gray;
+
+    margin-bottom: 35px;
+
+    font-size: 15px;
+
+}
+
+/* =========================
+   입력창
+========================= */
+
+.login-box label {
+
+    display: block;
+
+    margin-bottom: 8px;
+
+    margin-top: 18px;
+
+    font-weight: bold;
+
+}
+
+.login-box input {
+
+    width: 100%;
+
+    padding: 13px;
+
+    border: 1px solid #dcdcdc;
+
+    border-radius: 10px;
+
+    font-size: 15px;
+
+    transition: .2s;
+
+}
+
+.login-box input:focus {
+
+    outline: none;
+
+    border-color: #2c7be5;
+
+    box-shadow: 0 0 5px rgba(44,123,229,.4);
+
+}
+
+/* =========================
+   로그인 버튼
+========================= */
+
+#loginBtn {
+
+    width: 100%;
+
+    margin-top: 30px;
+
+    padding: 14px;
+
+    background: #2c7be5;
+
+    color: white;
+
+    border: none;
+
+    border-radius: 10px;
+
+    font-size: 16px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: .2s;
+
+}
+
+#loginBtn:hover {
+
+    background: #1565c0;
+
+}
+
+/* =========================
+   로그인 메시지
+========================= */
+
+#loginMessage {
+
+    text-align: center;
+
+    color: red;
+
+    margin-top: 18px;
+
+    min-height: 20px;
+
+    font-size: 14px;
+
+}
+
+/* =========================
+   반응형
+========================= */
+
+@media (max-width: 768px) {
+
+    body{
+
+        padding:20px;
+
+    }
+
+    .login-box {
+
+        width: 90%;
+
+        padding: 30px 20px;
+
+    }
+
+    .login-box h1{
+
+        font-size:28px;
+
+    }
+
+}
