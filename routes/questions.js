@@ -1,12 +1,12 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../database/database");
+const db = require("../database/postgres");
 
 // ==========================
 // 질문 등록
 // ==========================
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
 
     const {
         writerId,
@@ -24,48 +24,56 @@ router.post("/", (req, res) => {
 
     }
 
-    const now = new Date().toLocaleString("ko-KR");
+    try {
 
-    db.run(
-        `
-        INSERT INTO questions
-        (
-            writerId,
-            category,
-            title,
-            content,
-            createdAt
-        )
-        VALUES (?, ?, ?, ?, ?)
-        `,
-        [
-            writerId,
-            category,
-            title,
-            content,
-            now
-        ],
-        function (err) {
+        const result = await db.query(
 
-            if (err) {
+            `
+            INSERT INTO questions
+            (
+                writer_id,
+                category,
+                title,
+                content
+            )
+            VALUES
+            (
+                $1, $2, $3, $4
+            )
+            RETURNING id
+            `,
 
-                console.error(err);
+            [
+                writerId,
+                category,
+                title,
+                content
+            ]
 
-                return res.status(500).json({
-                    success: false,
-                    message: "DB 오류"
-                });
+        );
 
-            }
+        return res.json({
 
-            res.json({
-                success: true,
-                questionId: this.lastID
-            });
+            success: true,
 
-        }
+            questionId: result.rows[0].id
 
-    );
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "DB 오류"
+
+        });
+
+    }
 
 });
 
@@ -73,7 +81,7 @@ router.post("/", (req, res) => {
 // 질문 목록 조회
 // ==========================
 
-router.get("/", (req, res) => {
+router.get("/", async (req, res) => {
 
     const search = req.query.search || "";
     const sort = req.query.sort || "latest";
@@ -92,71 +100,93 @@ router.get("/", (req, res) => {
 
     }
 
-    db.all(
+    try {
 
-        `
-        SELECT
+        const result = await db.query(
 
-            q.*,
+            `
+            SELECT
 
-            (
-                SELECT COUNT(*)
-                FROM likes
-                WHERE questionId = q.id
-            ) AS likes,
+                q.id,
 
-            (
-                SELECT COUNT(*)
-                FROM comments
-                WHERE questionId = q.id
-            ) AS comments
+                q.writer_id AS "writerId",
 
-        FROM
-            questions q
+                q.category,
 
-        WHERE
+                q.title,
 
-            q.title LIKE ?
+                q.content,
 
-            OR
+                q.views,
 
-            q.content LIKE ?
+                q.created_at AS "createdAt",
 
-            OR
+                q.updated_at AS "updatedAt",
 
-            q.category LIKE ?
+                (
 
-        ORDER BY
-            ${orderBy}
-        `,
+                    SELECT COUNT(*)
 
-        [
+                    FROM likes
 
-            `%${search}%`,
-            `%${search}%`,
-            `%${search}%`
+                    WHERE question_id = q.id
 
-        ],
+                )::INTEGER AS likes,
 
-        (err, rows) => {
+                (
 
-            if (err) {
+                    SELECT COUNT(*)
 
-                console.error(err);
+                    FROM comments
 
-                return res.status(500).json({
+                    WHERE question_id = q.id
 
-                    success: false
+                )::INTEGER AS comments
 
-                });
+            FROM
+                questions q
 
-            }
+            WHERE
 
-            res.json(rows);
+                q.title ILIKE $1
 
-        }
+                OR
 
-    );
+                q.content ILIKE $2
+
+                OR
+
+                q.category ILIKE $3
+
+            ORDER BY
+            ` + orderBy,
+
+            [
+
+                `%${search}%`,
+                `%${search}%`,
+                `%${search}%`
+
+            ]
+
+        );
+
+        return res.json(result.rows);
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "질문 목록 조회 실패"
+
+        });
+
+    }
 
 });
 
@@ -164,44 +194,79 @@ router.get("/", (req, res) => {
 // 질문 상세 조회 (조회수 증가 X)
 // ==========================
 
-router.get("/detail/:id", (req, res) => {
+router.get("/detail/:id", async (req, res) => {
 
-    db.get(
+    try {
 
-        `
-        SELECT
-            q.*,
+        const result = await db.query(
 
-            (
-                SELECT COUNT(*)
-                FROM likes
-                WHERE questionId = q.id
-            ) AS likes
+            `
+            SELECT
 
-        FROM
-            questions q
+                q.id,
 
-        WHERE
-            q.id = ?
-        `,
+                q.writer_id AS "writerId",
 
-        [req.params.id],
+                q.category,
 
-        (err, row) => {
+                q.title,
 
-            if (err) {
+                q.content,
 
-                return res.status(500).json({
-                    success: false
-                });
+                q.views,
 
-            }
+                q.created_at AS "createdAt",
 
-            res.json(row);
+                q.updated_at AS "updatedAt",
+
+                (
+
+                    SELECT COUNT(*)
+
+                    FROM likes
+
+                    WHERE question_id = q.id
+
+                )::INTEGER AS likes
+
+            FROM questions q
+
+            WHERE q.id = $1
+            `,
+
+            [req.params.id]
+
+        );
+
+        const row = result.rows[0];
+
+        if (!row) {
+
+            return res.status(404).json({
+
+                success: false,
+                message: "질문을 찾을 수 없습니다."
+
+            });
 
         }
 
-    );
+        return res.json(row);
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "질문 조회 실패"
+
+        });
+
+    }
 
 });
 
@@ -209,136 +274,146 @@ router.get("/detail/:id", (req, res) => {
 // FAQ 조회
 // ==========================
 
-router.get("/faq", (req, res) => {
+router.get("/faq", async (req, res) => {
 
-    db.all(
+    try {
 
-        `
-        SELECT
-            id,
-            category,
-            question,
-            answer
-        FROM
-            faq
-        ORDER BY
-            id DESC
-        `,
+        const result = await db.query(
 
-        [],
+            `
+            SELECT
+                id,
+                category,
+                question,
+                answer
+            FROM faq
+            ORDER BY id DESC
+            `
 
-        (err, rows) => {
+        );
 
-            if (err) {
+        return res.json({
 
-                console.error(err);
+            success: true,
 
-                return res.status(500).json({
-                    success: false
-                });
+            faq: result.rows
 
-            }
+        });
 
-            res.json({
+    }
 
-                success: true,
+    catch (err) {
 
-                faq: rows
+        console.error(err);
 
-            });
+        return res.status(500).json({
 
-        }
+            success: false,
+            message: "FAQ 조회 실패"
 
-    );
+        });
+
+    }
 
 });
-
 
 // ==========================
 // 질문 상세 조회 (조회수 증가)
 // ==========================
 
-router.get("/:id", (req, res) => {
+router.get("/:id", async (req, res) => {
 
     const id = req.params.id;
 
-    db.run(
-        `
-        UPDATE questions
-        SET views = views + 1
-        WHERE id = ?
-        `,
-        [id],
-        (err) => {
+    try {
 
-            if (err) {
+        // 조회수 증가
+        await db.query(
 
-                console.error(err);
+            `
+            UPDATE questions
+            SET views = views + 1
+            WHERE id = $1
+            `,
 
-                return res.status(500).json({
-                    success: false
-                });
+            [id]
 
-            }
+        );
 
-            db.get(
-              
-                    `
-                    SELECT
-                    q.*,
+        // 질문 조회
+        const result = await db.query(
 
-                    (
+            `
+            SELECT
+
+                q.id,
+
+                q.writer_id AS "writerId",
+
+                q.category,
+
+                q.title,
+
+                q.content,
+
+                q.views,
+
+                q.created_at AS "createdAt",
+
+                q.updated_at AS "updatedAt",
+
+                (
                     SELECT COUNT(*)
                     FROM likes
-                    WHERE questionId = q.id
-                    ) AS likes
+                    WHERE question_id = q.id
+                )::INTEGER AS likes
 
-                    FROM
-                    questions q
+            FROM questions q
 
-                    WHERE
-                    q.id = ?
-                    `,
-                [id],
-                (err, row) => {
+            WHERE q.id = $1
+            `,
 
-                    if (err) {
+            [id]
 
-                        console.error(err);
+        );
 
-                        return res.status(500).json({
-                            success: false
-                        });
+        const row = result.rows[0];
 
-                    }
+        if (!row) {
 
-                    if (!row) {
+            return res.status(404).json({
 
-                        return res.status(404).json({
-                            success: false,
-                            message: "질문을 찾을 수 없습니다."
-                        });
+                success: false,
+                message: "질문을 찾을 수 없습니다."
 
-                    }
-
-                    res.json(row);
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        return res.json(row);
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "질문 조회 실패"
+
+        });
+
+    }
 
 });
-
 
 // ==========================
 // 질문 수정
 // ==========================
 
-router.put("/:id", (req, res) => {
+router.put("/:id", async (req, res) => {
 
     const id = req.params.id;
 
@@ -349,86 +424,87 @@ router.put("/:id", (req, res) => {
         content
     } = req.body;
 
-    db.get(
+    try {
 
-        `
-        SELECT writerId
-        FROM questions
-        WHERE id = ?
-        `,
+        const result = await db.query(
 
-        [id],
+            `
+            SELECT
+                writer_id AS "writerId"
+            FROM questions
+            WHERE id = $1
+            `,
 
-        (err, question) => {
+            [id]
 
-            if (err) {
+        );
 
-                return res.status(500).json({
-                    success: false
-                });
+        const question = result.rows[0];
 
-            }
+        if (!question) {
 
-            if (!question) {
+            return res.status(404).json({
 
-                return res.status(404).json({
-                    success: false,
-                    message: "질문이 없습니다."
-                });
+                success: false,
+                message: "질문이 없습니다."
 
-            }
-
-            if (
-                question.writerId != studentId &&
-                !isAdmin
-            ) {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "수정 권한이 없습니다."
-                });
-
-            }
-
-            db.run(
-
-                `
-                UPDATE questions
-                SET
-                    title = ?,
-                    content = ?,
-                    updatedAt = ?
-                WHERE id = ?
-                `,
-
-                [
-                    title,
-                    content,
-                    new Date().toLocaleString("ko-KR"),
-                    id
-                ],
-
-                function (err) {
-
-                    if (err) {
-
-                        return res.status(500).json({
-                            success: false
-                        });
-
-                    }
-
-                    res.json({
-                        success: true
-                    });
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        if (
+            question.writerId != studentId &&
+            !isAdmin
+        ) {
+
+            return res.status(403).json({
+
+                success: false,
+                message: "수정 권한이 없습니다."
+
+            });
+
+        }
+
+        await db.query(
+
+            `
+            UPDATE questions
+            SET
+                title = $1,
+                content = $2,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $3
+            `,
+
+            [
+                title,
+                content,
+                id
+            ]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "질문 수정 실패"
+
+        });
+
+    }
 
 });
 
@@ -436,7 +512,7 @@ router.put("/:id", (req, res) => {
 // 질문 삭제
 // ==========================
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", async (req, res) => {
 
     const id = req.params.id;
 
@@ -445,77 +521,80 @@ router.delete("/:id", (req, res) => {
         isAdmin
     } = req.body;
 
-    db.get(
+    try {
 
-        `
-        SELECT writerId
-        FROM questions
-        WHERE id = ?
-        `,
+        const result = await db.query(
 
-        [id],
+            `
+            SELECT
+                writer_id AS "writerId"
+            FROM questions
+            WHERE id = $1
+            `,
 
-        (err, question) => {
+            [id]
 
-            if (err) {
+        );
 
-                return res.status(500).json({
-                    success: false
-                });
+        const question = result.rows[0];
 
-            }
+        if (!question) {
 
-            if (!question) {
+            return res.status(404).json({
 
-                return res.status(404).json({
-                    success: false,
-                    message: "질문이 존재하지 않습니다."
-                });
+                success: false,
+                message: "질문이 존재하지 않습니다."
 
-            }
-
-            if (
-                question.writerId != studentId &&
-                !isAdmin
-            ) {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "삭제 권한이 없습니다."
-                });
-
-            }
-
-            db.run(
-
-                `
-                DELETE FROM questions
-                WHERE id = ?
-                `,
-
-                [id],
-
-                function (err) {
-
-                    if (err) {
-
-                        return res.status(500).json({
-                            success: false
-                        });
-
-                    }
-
-                    res.json({
-                        success: true
-                    });
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        if (
+            question.writerId != studentId &&
+            !isAdmin
+        ) {
+
+            return res.status(403).json({
+
+                success: false,
+                message: "삭제 권한이 없습니다."
+
+            });
+
+        }
+
+        await db.query(
+
+            `
+            DELETE
+            FROM questions
+            WHERE id = $1
+            `,
+
+            [id]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "질문 삭제 실패"
+
+        });
+
+    }
 
 });
 

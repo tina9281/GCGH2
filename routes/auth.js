@@ -1,13 +1,13 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../database/database");
+const db = require("../database/postgres");
 const bcrypt = require("bcrypt");
 
 // ==========================
 // 로그인
 // ==========================
 
-router.post("/login", async(req, res) => {
+router.post("/login", async (req, res) => {
 
     const { studentId, password } = req.body;
 
@@ -20,85 +20,96 @@ router.post("/login", async(req, res) => {
 
     }
 
-    db.get(
+    try {
 
-        `
-        SELECT *
-        FROM students
-        WHERE studentId = ?
-        `,
+        const result = await db.query(
 
-        [studentId],
+            `
+            SELECT
+                id,
+                student_id AS "studentId",
+                password,
+                name,
+                grade,
+                class,
+                number,
+                is_admin AS "isAdmin",
+                must_change_password AS "mustChangePassword"
+            FROM students
+            WHERE student_id = $1
+            `,
 
-        async(err, user) => {
+            [studentId]
 
-            if (err) {
+        );
 
-                console.error(err);
+        const user = result.rows[0];
 
-                return res.status(500).json({
-                    success: false,
-                    message: "데이터베이스 오류"
-                });
+        if (!user) {
 
-            }
-
-            if (!user) {
-
-                return res.json({
-                    success: false,
-                    message: "존재하지 않는 아이디입니다."
-                });
-
-            }
-
-            const passwordMatch =
-                await bcrypt.compare(
-                    password,
-                    user.password
-                );
-
-            if (!passwordMatch) {
-
-                return res.json({
-
+            return res.json({
                 success: false,
-
-                message: "비밀번호가 올바르지 않습니다."
-
-                });
-
-            }
-
-            res.json({
-
-                success: true,
-
-                student: {
-
-                    id: user.id,
-                    studentId: user.studentId,
-                    name: user.name,
-                    grade: user.grade,
-                    class: user.class,
-                    number: user.number,
-                    isAdmin: user.isAdmin,
-                    mustChangePassword: user.mustChangePassword
-
-                }
-
+                message: "존재하지 않는 아이디입니다."
             });
 
         }
 
-    );
+        const passwordMatch =
+            await bcrypt.compare(
+                password,
+                user.password
+            );
+
+        if (!passwordMatch) {
+
+            return res.json({
+                success: false,
+                message: "비밀번호가 올바르지 않습니다."
+            });
+
+        }
+
+        return res.json({
+
+            success: true,
+
+            student: {
+
+                id: user.id,
+                studentId: user.studentId,
+                name: user.name,
+                grade: user.grade,
+                class: user.class,
+                number: user.number,
+                isAdmin: user.isAdmin,
+                mustChangePassword: user.mustChangePassword
+
+            }
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "데이터베이스 오류"
+
+        });
+
+    }
 
 });
+
 // ==========================
 // 비밀번호 변경
 // ==========================
 
-router.post("/changePassword", async(req, res) => {
+router.post("/changePassword", async (req, res) => {
 
     const { studentId, password } = req.body;
 
@@ -110,38 +121,56 @@ router.post("/changePassword", async(req, res) => {
         });
 
     }
-    const hashedPassword =
-        await bcrypt.hash(password, 10);
 
-    db.run(
-        `
-        UPDATE students
-        SET password = ?,
-            mustChangePassword = 0
-        WHERE studentId = ?
-        `,
-        [hashedPassword, studentId],
-        
-        function (err) {
+    try {
 
-            if (err) {
+        const hashedPassword =
+            await bcrypt.hash(password, 10);
 
-                console.error(err);
+        await db.query(
 
-                return res.status(500).json({
-                    success: false,
-                    message: "데이터베이스 오류"
-                });
+            `
+            UPDATE students
 
-            }
+            SET
 
-            res.json({
-                success: true
-            });
+                password = $1,
 
-        }
+                must_change_password = FALSE
 
-    );
+            WHERE student_id = $2
+            `,
+
+            [
+
+                hashedPassword,
+
+                studentId
+
+            ]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "데이터베이스 오류"
+
+        });
+
+    }
 
 });
 

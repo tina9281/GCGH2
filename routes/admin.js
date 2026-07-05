@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../database/database");
+const db = require("../database/postgres");
 const bcrypt = require("bcrypt");
 
 
@@ -33,104 +33,94 @@ function checkAdmin(req, res) {
 // 학생 목록 조회
 // ==========================
 
-router.post("/students", (req, res) => {
+router.post("/students", async (req, res) => {
 
     if (!checkAdmin(req, res)) {
-
         return;
-
     }
 
     const { studentId } = req.body;
 
-    db.get(
+    try {
 
-        `
-        SELECT isAdmin
-        FROM students
-        WHERE id = ?
-        `,
+        const adminResult = await db.query(
 
-        [studentId],
+            `
+            SELECT
+                is_admin AS "isAdmin"
+            FROM students
+            WHERE id = $1
+            `,
 
-        (err, admin) => {
+            [studentId]
 
-            if (err) {
+        );
 
-                console.error(err);
+        const admin = adminResult.rows[0];
 
-                return res.status(500).json({
+        if (!admin || !admin.isAdmin) {
 
-                    success: false
+            return res.status(403).json({
 
-                });
+                success: false,
+                message: "권한이 없습니다."
 
-            }
-
-            if (!admin || !admin.isAdmin) {
-
-                return res.status(403).json({
-
-                    success: false,
-                    message: "권한이 없습니다."
-
-                });
-
-            }
-
-            db.all(
-
-                `
-                SELECT
-
-                    id,
-                    studentId,
-                    name,
-                    grade,
-                    class,
-                    number,
-                    isAdmin
-
-                FROM students
-
-                ORDER BY
-
-                    grade,
-                    class,
-                    number
-                `,
-
-                [],
-
-                (err, rows) => {
-
-                    if (err) {
-
-                        console.error(err);
-
-                        return res.status(500).json({
-
-                            success: false
-
-                        });
-
-                    }
-
-                    res.json({
-
-                        success: true,
-
-                        students: rows
-
-                    });
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        const studentsResult = await db.query(
+
+            `
+            SELECT
+
+                id,
+
+                student_id AS "studentId",
+
+                name,
+
+                grade,
+
+                class,
+
+                number,
+
+                is_admin AS "isAdmin"
+
+            FROM students
+
+            ORDER BY
+
+                grade,
+                class,
+                number
+            `
+
+        );
+
+        return res.json({
+
+            success: true,
+
+            students: studentsResult.rows
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "데이터베이스 오류"
+
+        });
+
+    }
 
 });
 
@@ -138,274 +128,209 @@ router.post("/students", (req, res) => {
 // 학생 추가
 // ==========================
 
-// ==========================
-// 학생 추가
-// ==========================
 
 router.post("/addStudent", async (req, res) => {
 
     if (!checkAdmin(req, res)) {
-
         return;
-
     }
 
     const {
-
         studentId,
-
         newStudentId,
-
         name,
-
         grade,
-
         class: classNum,
-
         number
-
     } = req.body;
 
     if (
-
         !newStudentId ||
         !name ||
         !grade ||
         !classNum ||
         !number
-
     ) {
 
         return res.json({
-
             success: false,
-
             message: "모든 정보를 입력하세요."
+        });
+
+    }
+
+    try {
+
+        // 학번 중복 확인
+        const existsResult = await db.query(
+
+            `
+            SELECT id
+            FROM students
+            WHERE student_id = $1
+            `,
+
+            [newStudentId]
+
+        );
+
+        if (existsResult.rows.length > 0) {
+
+            return res.json({
+
+                success: false,
+                message: "이미 존재하는 학번입니다."
+
+            });
+
+        }
+
+        const hashedPassword =
+            await bcrypt.hash("1234", 10);
+
+        await db.query(
+
+            `
+            INSERT INTO students
+            (
+                student_id,
+                password,
+                name,
+                grade,
+                class,
+                number,
+                is_admin,
+                must_change_password
+            )
+            VALUES
+            (
+                $1, $2, $3, $4, $5, $6, $7, $8
+            )
+            `,
+
+            [
+                newStudentId,
+                hashedPassword,
+                name,
+                grade,
+                classNum,
+                number,
+                false,
+                true
+            ]
+
+        );
+
+        return res.json({
+
+            success: true
 
         });
 
     }
 
-    db.get(
+    catch (err) {
 
-        `
-        SELECT id
-        FROM students
-        WHERE studentId = ?
-        `,
+        console.error(err);
 
-        [newStudentId],
+        return res.status(500).json({
 
-        async (err, row) => {
+            success: false,
+            message: "학생 추가 실패"
 
-            if (err) {
+        });
 
-                console.error(err);
-
-                return res.status(500).json({
-
-                    success: false
-
-                });
-
-            }
-
-            if (row) {
-
-                return res.json({
-
-                    success: false,
-
-                    message: "이미 존재하는 학번입니다."
-
-                });
-
-            }
-
-            const hashedPassword =
-                await bcrypt.hash("1234", 10);
-
-        
-            db.run(
-
-                `
-                INSERT INTO students
-                (
-                    studentId,
-                    password,
-                    name,
-                    grade,
-                    class,
-                    number,
-                    isAdmin,
-                    mustChangePassword
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                `,
-
-                [
-
-                    newStudentId,
-
-                    hashedPassword,
-
-                    name,
-
-                    grade,
-
-                    classNum,
-
-                    number,
-
-                    0,
-
-                    1
-
-                ],
-
-                function (err) {
-
-                    if (err) {
-
-                        console.error(err);
-
-                        return res.status(500).json({
-
-                            success: false,
-
-                            message: "학생 추가 실패"
-
-                        });
-
-                    }
-                    
-                            db.get(
-
-                            "SELECT password FROM students WHERE studentId = ?",
-
-                            [newStudentId],
-
-                            (err, row) => {
-
-                                console.log("DB 저장값 :", row.password);
-
-                            }
-
-                        );
-
-                    res.json({
-
-                        success: true
-
-                    });
-
-                }
-
-            );
-
-        }
-
-    );
+    }
 
 });
 // ==========================
 // 비밀번호 초기화
 // ==========================
 
-router.post("/resetPassword", async(req, res) => {
+router.post("/resetPassword", async (req, res) => {
 
     if (!checkAdmin(req, res)) {
-
         return;
-
     }
 
     const {
-
         studentId,
         targetId
-
     } = req.body;
 
-    db.get(
+    try {
 
-        `
-        SELECT isAdmin
-        FROM students
-        WHERE id = ?
-        `,
+        // 관리자 권한 확인
+        const adminResult = await db.query(
 
-        [studentId],
+            `
+            SELECT
+                is_admin AS "isAdmin"
+            FROM students
+            WHERE id = $1
+            `,
 
-        async(err, admin) => {
+            [studentId]
 
-            if (err) {
+        );
 
-                return res.status(500).json({
+        const admin = adminResult.rows[0];
 
-                    success: false
+        if (!admin || !admin.isAdmin) {
 
-                });
+            return res.status(403).json({
 
-            }
+                success: false,
+                message: "권한이 없습니다."
 
-            if (!admin || !admin.isAdmin) {
-
-                return res.status(403).json({
-
-                    success: false,
-                    message: "권한이 없습니다."
-
-                });
-
-            }
-
-            const hashedPassword =
-                await bcrypt.hash("1234", 10);
-
-            db.run(
-
-                `
-                UPDATE students
-
-                SET
-
-                    password = ?,
-
-                    mustChangePassword = 1
-
-                WHERE id = ?
-                `,
-
-                [hashedPassword,targetId],
-
-                function (err) {
-
-                    if (err) {
-
-                        console.error(err);
-
-                        return res.status(500).json({
-
-                            success: false
-
-                        });
-
-                    }
-
-                    res.json({
-
-                        success: true
-
-                    });
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        const hashedPassword =
+            await bcrypt.hash("1234", 10);
+
+        await db.query(
+
+            `
+            UPDATE students
+
+            SET
+
+                password = $1,
+
+                must_change_password = TRUE
+
+            WHERE id = $2
+            `,
+
+            [
+                hashedPassword,
+                targetId
+            ]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "비밀번호 초기화 실패"
+
+        });
+
+    }
 
 });
 
@@ -413,135 +338,150 @@ router.post("/resetPassword", async(req, res) => {
 // FAQ 조회
 // ==========================
 
-router.get("/faq", (req, res) => {
+router.get("/faq", async (req, res) => {
 
-    db.all(
+    try {
 
-        `
-        SELECT *
-        FROM faq
-        ORDER BY id DESC
-        `,
+        const result = await db.query(
 
-        [],
+            `
+            SELECT
+                id,
+                category,
+                question,
+                answer
+            FROM faq
+            ORDER BY id DESC
+            `
 
-        (err, rows) => {
+        );
 
-            if (err) {
+        return res.json({
 
-                return res.status(500).json({
-                    success:false
-                });
+            success: true,
 
-            }
+            faq: result.rows
 
-            res.json({
+        });
 
-                success:true,
+    }
 
-                faq:rows
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "FAQ 조회 실패"
+
+        });
+
+    }
+
+});
+
+// ==========================
+// FAQ 추가
+// ==========================
+
+router.post("/faq", async (req, res) => {
+
+    const {
+
+        studentId,
+
+        category,
+
+        question,
+
+        answer
+
+    } = req.body;
+
+    try {
+
+        const adminResult = await db.query(
+
+            `
+            SELECT
+                is_admin AS "isAdmin"
+            FROM students
+            WHERE id = $1
+            `,
+
+            [studentId]
+
+        );
+
+        const admin = adminResult.rows[0];
+
+        if (!admin || !admin.isAdmin) {
+
+            return res.status(403).json({
+
+                success: false,
+                message: "권한이 없습니다."
 
             });
 
         }
 
-    );
+        await db.query(
+
+            `
+            INSERT INTO faq
+            (
+                category,
+                question,
+                answer
+            )
+            VALUES
+            (
+                $1, $2, $3
+            )
+            `,
+
+            [
+
+                category,
+
+                question,
+
+                answer
+
+            ]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "FAQ 등록 실패"
+
+        });
+
+    }
 
 });
-// ==========================
-// FAQ 추가
-// ==========================
 
-router.post("/faq", (req, res) => {
-
-    const {
-
-        studentId,
-
-        category,
-
-        question,
-
-        answer
-
-    } = req.body;
-
-    db.get(
-
-        "SELECT isAdmin FROM students WHERE id=?",
-
-        [studentId],
-
-        (err, admin)=>{
-
-            if(err){
-
-                return res.status(500).json({
-                    success:false
-                });
-
-            }
-
-            if(!admin || !admin.isAdmin){
-
-                return res.status(403).json({
-                    success:false
-                });
-
-            }
-
-            db.run(
-
-                `
-                INSERT INTO faq
-                (
-                    category,
-                    question,
-                    answer
-                )
-                VALUES(?,?,?)
-                `,
-
-                [
-
-                    category,
-
-                    question,
-
-                    answer
-
-                ],
-
-                function(err){
-
-                    if(err){
-
-                        return res.status(500).json({
-                            success:false
-                        });
-
-                    }
-
-                    res.json({
-
-                        success:true
-
-                    });
-
-                }
-
-            );
-
-        }
-
-    );
-
-});
 // ==========================
 // FAQ 수정
 // ==========================
 
-router.put("/faq/:id",(req,res)=>{
+router.put("/faq/:id", async (req, res) => {
 
     const {
 
@@ -555,81 +495,84 @@ router.put("/faq/:id",(req,res)=>{
 
     } = req.body;
 
-    db.get(
+    try {
 
-        "SELECT isAdmin FROM students WHERE id=?",
+        const adminResult = await db.query(
 
-        [studentId],
+            `
+            SELECT
+                is_admin AS "isAdmin"
+            FROM students
+            WHERE id = $1
+            `,
 
-        (err,admin)=>{
+            [studentId]
 
-            if(err){
+        );
 
-                return res.status(500).json({
-                    success:false
-                });
+        const admin = adminResult.rows[0];
 
-            }
+        if (!admin || !admin.isAdmin) {
 
-            if(!admin || !admin.isAdmin){
+            return res.status(403).json({
 
-                return res.status(403).json({
-                    success:false
-                });
+                success: false,
+                message: "권한이 없습니다."
 
-            }
-
-            db.run(
-
-                `
-                UPDATE faq
-
-                SET
-
-                    category=?,
-
-                    question=?,
-
-                    answer=?
-
-                WHERE id=?
-                `,
-
-                [
-
-                    category,
-
-                    question,
-
-                    answer,
-
-                    req.params.id
-
-                ],
-
-                function(err){
-
-                    if(err){
-
-                        return res.status(500).json({
-                            success:false
-                        });
-
-                    }
-
-                    res.json({
-
-                        success:true
-
-                    });
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        await db.query(
+
+            `
+            UPDATE faq
+
+            SET
+
+                category = $1,
+
+                question = $2,
+
+                answer = $3
+
+            WHERE id = $4
+            `,
+
+            [
+
+                category,
+
+                question,
+
+                answer,
+
+                req.params.id
+
+            ]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "FAQ 수정 실패"
+
+        });
+
+    }
 
 });
 
@@ -637,67 +580,71 @@ router.put("/faq/:id",(req,res)=>{
 // FAQ 삭제
 // ==========================
 
-router.delete("/faq/:id",(req,res)=>{
+router.delete("/faq/:id", async (req, res) => {
 
-    const {
+    const { studentId } = req.body;
 
-        studentId
+    try {
 
-    }=req.body;
+        const adminResult = await db.query(
 
-    db.get(
+            `
+            SELECT
+                is_admin AS "isAdmin"
+            FROM students
+            WHERE id = $1
+            `,
 
-        "SELECT isAdmin FROM students WHERE id=?",
+            [studentId]
 
-        [studentId],
+        );
 
-        (err,admin)=>{
+        const admin = adminResult.rows[0];
 
-            if(err){
+        if (!admin || !admin.isAdmin) {
 
-                return res.status(500).json({
-                    success:false
-                });
+            return res.status(403).json({
 
-            }
+                success: false,
+                message: "권한이 없습니다."
 
-            if(!admin || !admin.isAdmin){
-
-                return res.status(403).json({
-                    success:false
-                });
-
-            }
-
-            db.run(
-
-                "DELETE FROM faq WHERE id=?",
-
-                [req.params.id],
-
-                function(err){
-
-                    if(err){
-
-                        return res.status(500).json({
-                            success:false
-                        });
-
-                    }
-
-                    res.json({
-
-                        success:true
-
-                    });
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        await db.query(
+
+            `
+            DELETE
+            FROM faq
+            WHERE id = $1
+            `,
+
+            [req.params.id]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "FAQ 삭제 실패"
+
+        });
+
+    }
 
 });
+
 module.exports = router;

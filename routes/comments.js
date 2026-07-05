@@ -1,12 +1,12 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../database/database");
+const db = require("../database/postgres");
 
 // ==========================
 // 댓글 등록
 // ==========================
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
 
     const {
         questionId,
@@ -23,49 +23,54 @@ router.post("/", (req, res) => {
 
     }
 
-    const now = new Date().toLocaleString("ko-KR");
+    try {
 
-    db.run(
+        const result = await db.query(
 
-        `
-        INSERT INTO comments
-        (
-            questionId,
-            writerId,
-            content,
-            createdAt
-        )
-        VALUES (?, ?, ?, ?)
-        `,
+            `
+            INSERT INTO comments
+            (
+                question_id,
+                writer_id,
+                content
+            )
+            VALUES
+            (
+                $1, $2, $3
+            )
+            RETURNING id
+            `,
 
-        [
-            questionId,
-            writerId,
-            content,
-            now
-        ],
+            [
+                questionId,
+                writerId,
+                content
+            ]
 
-        function (err) {
+        );
 
-            if (err) {
+        return res.json({
 
-                console.error(err);
+            success: true,
 
-                return res.status(500).json({
-                    success: false,
-                    message: "DB 오류"
-                });
+            commentId: result.rows[0].id
 
-            }
+        });
 
-            res.json({
-                success: true,
-                commentId: this.lastID
-            });
+    }
 
-        }
+    catch (err) {
 
-    );
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "DB 오류"
+
+        });
+
+    }
 
 });
 
@@ -73,44 +78,61 @@ router.post("/", (req, res) => {
 // 댓글 조회
 // ==========================
 
-router.get("/:questionId", (req, res) => {
+router.get("/:questionId", async (req, res) => {
 
-    db.all(
+    try {
 
-        `
-        SELECT *
-        FROM comments
-        WHERE questionId = ?
-        ORDER BY id ASC
-        `,
+        const result = await db.query(
 
-        [req.params.questionId],
+            `
+            SELECT
 
-        (err, rows) => {
+                id,
 
-            if (err) {
+                question_id AS "questionId",
 
-                console.error(err);
+                writer_id AS "writerId",
 
-                return res.status(500).json({
-                    success: false
-                });
+                content,
 
-            }
+                created_at AS "createdAt",
 
-            res.json(rows);
+                updated_at AS "updatedAt"
 
-        }
+            FROM comments
 
-    );
+            WHERE question_id = $1
+
+            ORDER BY id ASC
+            `,
+
+            [req.params.questionId]
+
+        );
+
+        return res.json(result.rows);
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "댓글 조회 실패"
+
+        });
+
+    }
 
 });
-
 // ==========================
 // 댓글 수정
 // ==========================
 
-router.put("/:id", (req, res) => {
+router.put("/:id", async (req, res) => {
 
     const id = req.params.id;
 
@@ -120,88 +142,85 @@ router.put("/:id", (req, res) => {
         content
     } = req.body;
 
-    db.get(
+    try {
 
-        `
-        SELECT writerId
-        FROM comments
-        WHERE id = ?
-        `,
+        const result = await db.query(
 
-        [id],
+            `
+            SELECT
+                writer_id AS "writerId"
+            FROM comments
+            WHERE id = $1
+            `,
 
-        (err, comment) => {
+            [id]
 
-            if (err) {
+        );
 
-                console.error(err);
+        const comment = result.rows[0];
 
-                return res.status(500).json({
-                    success: false
-                });
+        if (!comment) {
 
-            }
+            return res.status(404).json({
 
-            if (!comment) {
+                success: false,
+                message: "댓글이 존재하지 않습니다."
 
-                return res.status(404).json({
-                    success: false,
-                    message: "댓글이 존재하지 않습니다."
-                });
-
-            }
-
-            if (
-                comment.writerId != studentId &&
-                !isAdmin
-            ) {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "수정 권한이 없습니다."
-                });
-
-            }
-
-            db.run(
-
-                `
-                UPDATE comments
-                SET
-                    content = ?,
-                    updatedAt = ?
-                WHERE id = ?
-                `,
-
-                [
-                    content,
-                    new Date().toLocaleString("ko-KR"),
-                    id
-                ],
-
-                function (err) {
-
-                    if (err) {
-
-                        console.error(err);
-
-                        return res.status(500).json({
-                            success: false
-                        });
-
-                    }
-
-                    res.json({
-                        success: true
-                    });
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        if (
+            comment.writerId != studentId &&
+            !isAdmin
+        ) {
+
+            return res.status(403).json({
+
+                success: false,
+                message: "수정 권한이 없습니다."
+
+            });
+
+        }
+
+        await db.query(
+
+            `
+            UPDATE comments
+            SET
+                content = $1,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $2
+            `,
+
+            [
+                content,
+                id
+            ]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "댓글 수정 실패"
+
+        });
+
+    }
 
 });
 
@@ -209,7 +228,7 @@ router.put("/:id", (req, res) => {
 // 댓글 삭제
 // ==========================
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", async (req, res) => {
 
     const id = req.params.id;
 
@@ -218,81 +237,80 @@ router.delete("/:id", (req, res) => {
         isAdmin
     } = req.body;
 
-    db.get(
+    try {
 
-        `
-        SELECT writerId
-        FROM comments
-        WHERE id = ?
-        `,
+        const result = await db.query(
 
-        [id],
+            `
+            SELECT
+                writer_id AS "writerId"
+            FROM comments
+            WHERE id = $1
+            `,
 
-        (err, comment) => {
+            [id]
 
-            if (err) {
+        );
 
-                console.error(err);
+        const comment = result.rows[0];
 
-                return res.status(500).json({
-                    success: false
-                });
+        if (!comment) {
 
-            }
+            return res.status(404).json({
 
-            if (!comment) {
+                success: false,
+                message: "댓글이 존재하지 않습니다."
 
-                return res.status(404).json({
-                    success: false,
-                    message: "댓글이 존재하지 않습니다."
-                });
-
-            }
-
-            if (
-                comment.writerId != studentId &&
-                !isAdmin
-            ) {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "삭제 권한이 없습니다."
-                });
-
-            }
-
-            db.run(
-
-                `
-                DELETE FROM comments
-                WHERE id = ?
-                `,
-
-                [id],
-
-                function (err) {
-
-                    if (err) {
-
-                        console.error(err);
-
-                        return res.status(500).json({
-                            success: false
-                        });
-
-                    }
-
-                    res.json({
-                        success: true
-                    });
-
-                }
-
-            );
+            });
 
         }
 
-    );
+        if (
+            comment.writerId != studentId &&
+            !isAdmin
+        ) {
+
+            return res.status(403).json({
+
+                success: false,
+                message: "삭제 권한이 없습니다."
+
+            });
+
+        }
+
+        await db.query(
+
+            `
+            DELETE
+            FROM comments
+            WHERE id = $1
+            `,
+
+            [id]
+
+        );
+
+        return res.json({
+
+            success: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "댓글 삭제 실패"
+
+        });
+
+    }
 
 });
 

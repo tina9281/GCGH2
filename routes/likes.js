@@ -1,12 +1,12 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../database/database");
+const db = require("../database/postgres");
 
 // ==========================
 // 공감 추가 / 취소
 // ==========================
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
 
     const {
         questionId,
@@ -22,118 +22,91 @@ router.post("/", (req, res) => {
 
     }
 
-    // 이미 공감했는지 확인
-    db.get(
+    try {
 
-        `
-        SELECT *
-        FROM likes
-        WHERE questionId = ?
-        AND studentId = ?
-        `,
+        const result = await db.query(
 
-        [
-            questionId,
-            studentId
-        ],
+            `
+            SELECT id
+            FROM likes
+            WHERE question_id = $1
+            AND student_id = $2
+            `,
 
-        (err, like) => {
+            [
+                questionId,
+                studentId
+            ]
 
-            if (err) {
+        );
 
-                console.error(err);
+        const like = result.rows[0];
 
-                return res.status(500).json({
-                    success: false
-                });
+        if (like) {
 
-            }
+            await db.query(
 
-            // 이미 공감한 경우 → 취소
-            if (like) {
+                `
+                DELETE
+                FROM likes
+                WHERE id = $1
+                `,
 
-                db.run(
+                [like.id]
 
-                    `
-                    DELETE
-                    FROM likes
-                    WHERE id = ?
-                    `,
+            );
 
-                    [like.id],
+            return res.json({
 
-                    function (err) {
+                success: true,
+                liked: false
 
-                        if (err) {
-
-                            console.error(err);
-
-                            return res.status(500).json({
-                                success: false
-                            });
-
-                        }
-
-                        res.json({
-
-                            success: true,
-                            liked: false
-
-                        });
-
-                    }
-
-                );
-
-            }
-
-            // 공감 안 한 경우 → 추가
-            else {
-
-                db.run(
-
-                    `
-                    INSERT INTO likes
-                    (
-                        questionId,
-                        studentId
-                    )
-                    VALUES (?, ?)
-                    `,
-
-                    [
-                        questionId,
-                        studentId
-                    ],
-
-                    function (err) {
-
-                        if (err) {
-
-                            console.error(err);
-
-                            return res.status(500).json({
-                                success: false
-                            });
-
-                        }
-
-                        res.json({
-
-                            success: true,
-                            liked: true
-
-                        });
-
-                    }
-
-                );
-
-            }
+            });
 
         }
 
-    );
+        await db.query(
+
+            `
+            INSERT INTO likes
+            (
+                question_id,
+                student_id
+            )
+            VALUES
+            (
+                $1, $2
+            )
+            `,
+
+            [
+                questionId,
+                studentId
+            ]
+
+        );
+
+        return res.json({
+
+            success: true,
+            liked: true
+
+        });
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        return res.status(500).json({
+
+            success: false,
+            message: "공감 처리 실패"
+
+        });
+
+    }
 
 });
 
@@ -141,44 +114,45 @@ router.post("/", (req, res) => {
 // 공감 개수
 // ==========================
 
-router.get("/:questionId", (req, res) => {
+router.get("/:questionId", async (req, res) => {
 
-    db.get(
+    try {
 
-        `
-        SELECT
-            COUNT(*) AS count
-        FROM
-            likes
-        WHERE
-            questionId = ?
-        `,
+        const result = await db.query(
 
-        [req.params.questionId],
+            `
+            SELECT
+                COUNT(*)::INTEGER AS count
+            FROM likes
+            WHERE question_id = $1
+            `,
 
-        (err, row) => {
+            [req.params.questionId]
 
-            if (err) {
+        );
 
-                console.error(err);
+        return res.json({
 
-                return res.status(500).json({
-                    success: false
-                });
+            success: true,
 
-            }
+            count: result.rows[0].count
 
-            res.json({
+        });
 
-                success: true,
+    }
 
-                count: row.count
+    catch (err) {
 
-            });
+        console.error(err);
 
-        }
+        return res.status(500).json({
 
-    );
+            success: false,
+            message: "공감 개수 조회 실패"
+
+        });
+
+    }
 
 });
 
